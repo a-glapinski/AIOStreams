@@ -84,13 +84,14 @@ export function nativeLayer(
   const isText = 'text' in source;
   let destroyed = false;
   let scale = start.scale;
+  let style: SubtitleStyle | undefined;
   const setScale = (next: number) => {
     scale = next;
-    // Size plain text like a 16:9 player of the picture's width, capped to the
-    // player and never smaller, so tall windows don't oversize the text.
+    // Size plain or restyled text like a 16:9 player of the picture's width, capped
+    // to the player and never smaller, so tall windows don't oversize the text.
     const { width, height, frameHeight } = box();
     context.setFontScale(
-      isText && height && frameHeight
+      (isText || style?.overrideStyled) && height && frameHeight
         ? scale * Math.max(1, Math.min(frameHeight, (width * 9) / 16) / height)
         : scale
     );
@@ -104,9 +105,10 @@ export function nativeLayer(
   resize();
   context.setDelay(start.delayMs);
   context.setLinePosition(start.height);
-  let style: SubtitleStyle;
   const showStyle = () => {
-    if (!destroyed) context.setStyle(assStyle(style, isText));
+    if (destroyed || !style) return;
+    context.setStyle(assStyle(style, isText));
+    setScale(scale);
   };
   const setStyle = (next: SubtitleStyle) => {
     style = next;
